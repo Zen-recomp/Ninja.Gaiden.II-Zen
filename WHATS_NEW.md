@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 2
+
+- RecompLauncher support: pick your copy of the game there, and it builds and starts Ninja Gaiden II for you. Your saves, settings and logs stay in the game's folder.
+
 ## Beta 1
 
 - Ninja Gaiden II as a native app for Macs with Apple silicon, drawn with Metal.

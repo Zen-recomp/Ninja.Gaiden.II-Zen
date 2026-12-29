@@ -1,0 +1,49 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Ninja Gaiden II (Zen Recomp)",
+  "repo": "Zen-recomp/Ninja.Gaiden.II-Zen",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your copy of Ninja Gaiden II (Xbox 360, .iso or folder with default.xex)",
+      "help": "The World disc from 2008, as it is, without a title update.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
+      "check": { "ids": ["544307D5"] }
+    }
+  ],
+  "prepare": {
+    "program": ["recomplauncher-setup.sh"],
+    "args": ["--game={input:game}"],
+    "label": "Building the game on this Mac from your copy (10-20 minutes)",
+    "keeps_copy": true,
+    "done": ["{install}/Ninja Gaiden II.app/Contents/MacOS/ng2"]
+  },
+  "start": {
+    "program": ["Ninja Gaiden II.app"],
+    "opens": "launcher"
+  },
+  "saves": ["{data}/user", "{data}/settings.ini"],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "system": {
+    "macos": {
+      "version": "15.2",
+      "graphics": { "metal": "3" },
+      "minimum": {
+        "os": "macOS 15.2 or newer",
+        "cpu": "Any Apple silicon Mac (M1 or newer)",
+        "gpu": "The chip's own",
+        "ram": "8 GB",
+        "storage": "10 GB free for the setup"
+      },
+      "recommended": {
+        "os": "macOS 26 or newer for 120 fps on a 120 Hz screen"
+      }
+    },
+    "notes": "The setup needs Apple's free Command Line Tools, version 16.3 or newer (in Terminal: xcode-select --install) and an internet connection."
+  }
+}

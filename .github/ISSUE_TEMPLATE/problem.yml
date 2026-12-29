@@ -34,7 +34,7 @@ body:
     id: settings
     attributes:
       label: Version and settings
-      placeholder: Beta 1, 1440p, MetalFX off, Xbox controller
+      placeholder: Beta 2, 1440p, MetalFX off, Xbox controller
   - type: textarea
     id: report
     attributes:
