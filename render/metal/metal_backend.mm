@@ -1099,7 +1099,7 @@ class MetalBackend final : public ng2::gfx::IBackend {
 
   // A made picture between two frames of the game: wanted, possible here and of use on this display.
   bool DoubleRate(const ng2::gfx::GraphicsSettings& g) const {
-    return g.double_rate && frame_gen_possible_ && pacer_ && display_rate.load() >= kDoubleRateDisplay;
+    return g.double_rate && frame_gen_possible_ && !gen_resting_.load(std::memory_order_relaxed) && pacer_ && display_rate.load() >= kDoubleRateDisplay;
   }
 
   // Encode thread. The frame itself was committed before, so the GPU works on it while this waits for the display.
@@ -1344,6 +1344,7 @@ class MetalBackend final : public ng2::gfx::IBackend {
       if (!double_rate) {
         frame_gen_.Forget();
         if (!pkt.graphics.double_rate) frame_gen_.Release();
+        if (gen_gate_.Resting()) gen_gate_.Rest();
       }
 
       if (double_rate) {
@@ -1429,6 +1430,8 @@ class MetalBackend final : public ng2::gfx::IBackend {
         PresentPicture(front_tex, pkt, overlay, present_exp_scale, present_flags, hold, frame_id, drawable_wait_ms);
       }
     }
+
+    gen_resting_.store(gen_gate_.Resting(), std::memory_order_relaxed);
 
     // Release strong buffer and per-frame cache refs now that the command buffer retains them.
     pkt.vertex_buf = nil;
@@ -2385,6 +2388,7 @@ class MetalBackend final : public ng2::gfx::IBackend {
   MetalOverlay overlay_;
   FrameGenerator frame_gen_;
   FrameGenGate gen_gate_;
+  std::atomic<bool> gen_resting_{false};
   ScreenLog screen_log_;
   std::vector<SurfaceGpu> surfaces_;
   std::vector<id<MTLRenderPipelineState>> frame_psos_;

@@ -120,6 +120,7 @@ class FramePacer {
       cv_.wait_until(lock, due, [&] { return stopped_; });
     }
     begun_ = Clock::now();
+    if (!pace.timer) due_ = begun_, behind_.store(0);  // a timer that starts next starts from here
     counters_.wait_ms += std::chrono::duration<double, std::milli>(begun_ - start).count();
   }
 

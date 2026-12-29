@@ -1,4 +1,5 @@
 // A display of 60 Hz on its own thread, a game that is always ready early.
+#include "frame_gen_gate.h"
 #include "frame_pacer.h"
 
 #include <cstdio>
@@ -136,6 +137,29 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(30));
     p.WaitToBegin(92, pace);
     CHECK(p.Behind() > 0.008);  // a frame that began late is seen
+  }
+  {  // The extra pictures: one long hitch only pauses them, a Mac that cannot keep up makes them smaller.
+    constexpr double kFrame = 1 / 60.0;
+    FrameGenGate gate;
+    for (int i = 0; i < 1000; ++i) CHECK(gate.Allow(0, kFrame));
+    for (int hitch = 0; hitch < 20; ++hitch) {
+      CHECK(!gate.Allow(0.05, kFrame) && !gate.TooMuch());
+      int paused = 0;
+      while (!gate.Allow(0, kFrame)) CHECK(++paused < 10);
+      for (int i = 0; i < 400; ++i) CHECK(gate.Allow(0, kFrame));
+    }
+    for (int i = 0; i < 4; ++i) gate.Allow(kFrame / 2, kFrame);  // late, and late, and late
+    CHECK(!gate.TooMuch() && !gate.Resting());
+    while (!gate.Allow(0, kFrame)) {}
+    for (int i = 0; i < 4; ++i) gate.Allow(kFrame / 2, kFrame);  // and again soon after
+    CHECK(gate.TooMuch() && !gate.TooMuch() && gate.Resting());
+    int rested = 0;
+    while (gate.Resting()) gate.Rest(), ++rested;
+    CHECK(rested == 24);
+    FrameGenGate slow;  // a long hitch every 50 frames
+    int made = 0, smaller = 0;
+    for (int i = 1; i < 6000; ++i) made += slow.Allow(i % 50 ? 0 : 0.05, kFrame), smaller += slow.TooMuch();
+    CHECK(smaller >= 3 && made < 1500);
   }
   std::puts("frame pacer: all passed");
 }

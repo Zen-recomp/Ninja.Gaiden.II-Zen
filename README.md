@@ -135,7 +135,7 @@ The launcher has the same settings, with a suggestion for your Mac.
 | Setting | Values | What it does |
 |---|---|---|
 | **Resolution** | 720p, 1080p, 1440p, 4K | How sharp the picture is. This needs the most graphics power. "This screen" marks the one that fits your display. |
-| **Frame rate** | 60, 120 (experimental) | 120 needs a 120 Hz screen and macOS 26. On a Mac that has no time for the extra pictures, they pause and the game stays at 60. |
+| **Frame rate** | 60, 120 (experimental) | 120 needs a 120 Hz screen and macOS 26. When your Mac has little time for the extra pictures, they get smaller or pause, and the game stays at 60. |
 | **Anti-aliasing** | Game default, Off, 2x, 4x | Smooths jagged edges. |
 | **Texture sharpness** | Game default, 2x to 16x | Keeps floors and walls clear in the distance. |
 | **Upscaling** | Standard, MetalFX | How the picture is enlarged to your screen. MetalFX gives crisper edges. |

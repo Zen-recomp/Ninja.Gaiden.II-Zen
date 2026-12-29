@@ -16,6 +16,7 @@ namespace ng2::metal {
 namespace {
 constexpr uint32_t kLines[] = {540, 720, 900, 1080, 1440, 1800, 2160};
 constexpr uint32_t kFirstLines = 720, kSteady = 240;  // made pictures in a row before a larger size is tried
+constexpr uint32_t kForget = 3600;                    // and before one that was too much is tried again
 constexpr float kRoomMs = 5;                          // what a picture may cost
 
 id<MTLTexture> Make(id<MTLDevice> device, MTLPixelFormat format, uint32_t w, uint32_t h, MTLTextureUsage usage) {
@@ -85,13 +86,13 @@ id<MTLTexture> FrameGenerator::Target(id<MTLDevice> device, uint32_t w, uint32_t
   if (w != frame_width_ || h != frame_height_) {
     frame_width_ = w, frame_height_ = h;
     lines_ = std::min(kFirstLines, h), most_lines_ = h;
-  } else if (in_a_row_ >= kSteady && lines_ < most_lines_) {
-    uint32_t next = most_lines_;
+  } else if (in_a_row_ && in_a_row_ % kSteady == 0 && lines_ < h) {
+    if (in_a_row_ >= kForget) most_lines_ = h;
+    uint32_t next = h;
     for (uint32_t lines : kLines)
       if (lines > lines_) next = std::min(next, lines);
     const float more = float(next) / float(lines_), cost = cost_ms_->load();
-    if (cost > 0 && cost * more * more < kRoomMs) lines_ = next;
-    in_a_row_ = 0;
+    if (next <= most_lines_ && cost > 0 && cost * more * more < kRoomMs) lines_ = next;
   }
   const uint32_t want_h = lines_ == h ? h : lines_ & ~1u;
   const uint32_t want_w = lines_ == h ? w : uint32_t(uint64_t(w) * lines_ / h) & ~1u;
