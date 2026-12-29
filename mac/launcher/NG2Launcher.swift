@@ -53,6 +53,12 @@ enum Places {
         let path = AppInfo.value("NG2RepoRoot")
         return path.isEmpty ? nil : URL(fileURLWithPath: path, isDirectory: true)
     }()
+    /// Where updates are built: the folder this app was made in or, when that is gone, the one of the install line.
+    static var updateFolder: URL {
+        if let folder = repository,
+           FileManager.default.fileExists(atPath: folder.appendingPathComponent("mac/setup.sh").path) { return folder }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Ninja.Gaiden.II-Zen", isDirectory: true)
+    }
 }
 
 /// What build.sh wrote into Info.plist.
@@ -66,6 +72,8 @@ enum AppInfo {
     static let release = value("NG2Release")
     static let commit = value("NG2Commit")
     /// "0.1.0, Beta 1"
+    /// Which app an update was found for. A build without a commit has only its name.
+    static let identity = commit.isEmpty ? name : commit
     static let name = [version, release].filter { !$0.isEmpty }.joined(separator: ", ")
 }
 
@@ -987,6 +995,9 @@ enum WhatsNew {
         var lines: [String] = []
     }
 
+    /// The text of this app's own version, also when the project folder is a newer one or gone.
+    static let installed = (try? String(contentsOf: Places.app.appendingPathComponent("Contents/Resources/WHATS_NEW.md"), encoding: .utf8)) ?? ""
+
     static func sections(_ text: String) -> [Section] {
         var all: [Section] = []
         for raw in text.split(whereSeparator: { $0.isNewline }) {
@@ -1038,17 +1049,24 @@ enum UpdateCheck {
     }
 
     static func ask() async -> Answer {
-        // The commit of this app against the newest one. A build of our own that GitHub does not know gives no answer.
-        guard !AppInfo.commit.isEmpty,
-              let data = await fetch("https://api.github.com/repos/\(repository)/compare/\(AppInfo.commit)...main"),
-              let newer = isNewer(data) else { return .unknown }
-        if !newer { return .current }
-        let notes = await fetch("https://raw.githubusercontent.com/\(repository)/main/WHATS_NEW.md")
-        return .update(String(decoding: notes ?? Data(), as: UTF8.self))
+        // The commit of this app against the newest one. When GitHub does not know it, the newest version's name decides.
+        var newer: Bool?
+        if !AppInfo.commit.isEmpty,
+           let data = await fetch("https://api.github.com/repos/\(repository)/compare/\(AppInfo.commit)...main") {
+            newer = isNewer(data)
+        }
+        if newer == false { return .current }
+        let data = await fetch("https://raw.githubusercontent.com/\(repository)/main/WHATS_NEW.md")
+        let notes = String(decoding: data ?? Data(), as: UTF8.self)
+        if newer == nil {
+            guard let newest = WhatsNew.sections(notes).first?.title, !AppInfo.release.isEmpty else { return .unknown }
+            if WhatsNew.sections(WhatsNew.installed).contains(where: { $0.title == newest }) { return .current }
+        }
+        return .update(notes)
     }
 }
 
-/// Runs mac/update.sh of the checkout. Its output goes to a log and to the window.
+/// Runs the update.sh that came with this app. Its output goes to a log and to the window.
 final class UpdateRun: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
@@ -1058,7 +1076,7 @@ final class UpdateRun: @unchecked Sendable {
     init() throws { log = try LogFiles.create("update", "log", "Ninja Gaiden II \(AppInfo.name), update\n") }
 
     static var script: URL? {
-        guard let url = Places.repository?.appendingPathComponent("mac/update.sh") else { return nil }
+        let url = Places.app.appendingPathComponent("Contents/Resources/update.sh")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
@@ -1088,15 +1106,15 @@ final class UpdateRun: @unchecked Sendable {
 
     /// Blocks until the script has ended.
     func run(line: @escaping (String) -> Void) throws {
-        guard let script = Self.script, let root = Places.repository else { throw LauncherError("mac/update.sh is missing.") }
+        guard let script = Self.script else { throw LauncherError("The app is not complete: update.sh is missing.") }
         let output = try FileHandle(forWritingTo: log)
         defer { try? output.close() }
         _ = try output.seekToEnd()
         let tool = Process()
         let pipe = Pipe()
         tool.executableURL = URL(fileURLWithPath: "/bin/bash")
-        tool.arguments = [script.path]
-        tool.currentDirectoryURL = root
+        tool.arguments = [script.path, "--folder", Places.updateFolder.path, "--app-folder", Places.app.deletingLastPathComponent().path]
+        tool.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
         var environment = ProcessInfo.processInfo.environment
         // An app opened from the Finder has only the system's folders in PATH.
         environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
@@ -1675,11 +1693,11 @@ final class LauncherModel: ObservableObject {
         }
         let memory = UserDefaults.standard
         if UpdateRun.script == nil {
-            if asked { show("Updates are not available", "The folder the game was built from is not there any more.") }
+            if asked { show("Updates are not available", "This app is not complete. Install it again.") }
             return
         }
         // An update that was found stays offered until this app is a newer one.
-        if !AppInfo.commit.isEmpty, memory.string(forKey: "updateFor") == AppInfo.commit {
+        if memory.string(forKey: "updateFor") == AppInfo.identity {
             offerUpdate(memory.string(forKey: "updateNotes") ?? "")
         }
         let last = memory.object(forKey: "updateChecked") as? Date ?? .distantPast
@@ -1688,7 +1706,7 @@ final class LauncherModel: ObservableObject {
         Task {
             switch await UpdateCheck.ask() {
             case .update(let notes):
-                memory.set(AppInfo.commit, forKey: "updateFor")
+                memory.set(AppInfo.identity, forKey: "updateFor")
                 memory.set(notes, forKey: "updateNotes")
                 self.offerUpdate(notes)
                 if asked { self.present(.whatsNew) }
@@ -1702,19 +1720,14 @@ final class LauncherModel: ObservableObject {
         }
     }
 
-    private var installedNotes: String {
-        guard let file = Places.repository?.appendingPathComponent("WHATS_NEW.md") else { return "" }
-        return (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-    }
-
     private func offerUpdate(_ notes: String) {
-        news = WhatsNew.news(notes, installed: installedNotes)
+        news = WhatsNew.news(notes, installed: WhatsNew.installed)
         updateReady = true
     }
 
     /// The Help menu: the new version's text when there is one, else this version's.
     func showWhatsNew() {
-        if !updateReady { news = WhatsNew.sections(installedNotes) }
+        if !updateReady { news = WhatsNew.sections(WhatsNew.installed) }
         present(.whatsNew)
     }
 
@@ -1777,8 +1790,7 @@ final class LauncherModel: ObservableObject {
             (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date ?? .distantPast
         }
         var app = built(usual) > built(Places.app) ? usual : Places.app
-        if let root = Bundle.main.object(forInfoDictionaryKey: "NG2RepoRoot") as? String,
-           let folder = try? String(contentsOfFile: root + "/ng2/out/app_folder.txt", encoding: .utf8) {
+        if let folder = try? String(contentsOfFile: Places.updateFolder.path + "/ng2/out/app_folder.txt", encoding: .utf8) {
             let named = URL(fileURLWithPath: folder.trimmingCharacters(in: .whitespacesAndNewlines), isDirectory: true)
                 .appendingPathComponent("Ninja Gaiden II.app")
             if FileManager.default.fileExists(atPath: named.path) { app = named }
@@ -2202,7 +2214,7 @@ struct UpdateBanner: View {
             Image(systemName: "arrow.down.circle.fill").foregroundStyle(accent).accessibilityHidden(true)
             Text("A new version is ready")
             Spacer()
-            Button("What’s New…") { model.showWhatsNew() }.disabled(!model.canChange)
+            Button("Update…") { model.showWhatsNew() }.buttonStyle(.borderedProminent).disabled(!model.canChange)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 8)
@@ -2225,11 +2237,17 @@ struct Footer: View {
             }
             .buttonStyle(.link)
             .font(.callout)
-            VStack(spacing: 2) {
-                Text("Zen Recomp, version \(AppInfo.name)")
+            HStack(spacing: 8) {
+                Text("Zen Recomp, version \(AppInfo.name)").foregroundStyle(.secondary)
+                if !Places.isManaged {
+                    Button(model.updateReady ? "Update now" : "Check for updates") {
+                        if model.updateReady { model.showWhatsNew() } else { model.checkForUpdate(asked: true) }
+                    }
+                    .buttonStyle(.link)
+                    .disabled(!model.canChange)
+                }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.callout)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -2557,6 +2575,7 @@ struct ContentView: View {
 // MARK: - Checks
 
 /// NG2_LAUNCHER_SNAPSHOT=<folder>: pictures of the windows with made-up values, then the end.
+/// With NG2_LAUNCHER_SNAPSHOT_UPDATE=1: looks for a new version and installs it, with pictures of every step.
 @MainActor
 enum Snapshot {
     nonisolated static let folder: URL? = {
@@ -2578,6 +2597,25 @@ enum Snapshot {
     private static func take(_ model: LauncherModel, _ folder: URL) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var good = true
+        if ProcessInfo.processInfo.environment["NG2_LAUNCHER_SNAPSHOT_UPDATE"] == "1" {
+            await pause(2)
+            good = shoot("update-1-start", folder) && good
+            model.checkForUpdate(asked: true)
+            for _ in 0..<30 where !model.updateReady { await pause(1) }
+            await pause(1.5)
+            good = shoot("update-2-news", folder) && model.updateReady
+            model.sheet = nil
+            await pause(1)
+            good = shoot("update-3-button", folder) && good
+            model.update()
+            await pause(4)
+            good = shoot("update-4-running", folder) && good
+            while model.updating != nil { await pause(1) }
+            await pause(1.5)
+            good = shoot("update-5-end", folder) && good && model.updateDone
+            print(good ? "Updated" : "Not updated: \(model.updateError ?? "no new version was found")")
+            exit(good ? 0 : 1)
+        }
         for ending in [""] {
             await pause(0.5)
             model.showMore = true

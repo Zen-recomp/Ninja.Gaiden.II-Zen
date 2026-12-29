@@ -1,5 +1,10 @@
 # What's new
 
+## Beta 3
+
+- Updates now work for every install, also when you downloaded the zip.
+- **Check for updates** button at the bottom of the launcher.
+
 ## Beta 2
 
 - RecompLauncher support: pick your copy of the game there, and it builds and starts Ninja Gaiden II for you. Your saves, settings and logs stay in the game's folder.

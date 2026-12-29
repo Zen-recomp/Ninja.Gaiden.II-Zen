@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-Beta%202-d61420" alt="Beta 2">
+  <img src="https://img.shields.io/badge/release-Beta%203-d61420" alt="Beta 3">
   <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/renderer-native%20Metal-blue" alt="Native Metal">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how Direct3D works inside these games. [IzunaRecomp](https://github.com/YaibaKamikaze/IzunaRecomp) and [openNG2](https://github.com/KamiTK2/openNG2) studied Ninja Gaiden II itself. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 2.** Every one of the 14 chapters starts and plays on our M1 MacBook Air. We have not played the game from start to end yet, so you may be the first to see some places. If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 3.** Every one of the 14 chapters starts and plays on our M1 MacBook Air. We have not played the game from start to end yet, so you may be the first to see some places. If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -112,9 +112,9 @@
    Download this repository (**Code → Download ZIP**, then unzip it into a folder without spaces in its
    path) and double-click **Install.command**. The first time, macOS may refuse it: open **System
    Settings → Privacy & Security** and click **Open Anyway**. It builds the Zen Installer from the source
-   in that folder and opens it. The launcher's Update button needs the Terminal line above.
+   in that folder and opens it.
 
-   The [Beta 2 zip](https://github.com/Zen-recomp/Ninja.Gaiden.II-Zen/releases/tag/v1.0.0-beta.2) works the same way.
+   The [Beta 3 zip](https://github.com/Zen-recomp/Ninja.Gaiden.II-Zen/releases/tag/v1.0.0-beta.3) works the same way.
    </details>
 
    <details><summary>With RecompLauncher</summary>
@@ -239,7 +239,7 @@ To remove everything, delete all of these. The game's files are inside the setti
 
 ## Updating
 
-Click **Update** in the launcher, or paste the install line from [Quick start](#quick-start) again and build. Only what changed is built. Your saves and settings stay, and the app you have keeps working until the new one is complete. [What's new](WHATS_NEW.md)
+Click **Check for updates** at the bottom of the launcher, or paste the install line from [Quick start](#quick-start) again and build. Only what changed is built. Your saves and settings stay, and the app you have keeps working until the new one is complete. [What's new](WHATS_NEW.md)
 
 ---
 

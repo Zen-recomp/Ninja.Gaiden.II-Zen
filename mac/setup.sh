@@ -210,7 +210,7 @@ fi
 say "Making the app"
 COMMIT=""; [ ! -e "$ROOT/.git" ] || COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 PARTS=("$O/Release/ng2" "$ROOT/mac/launcher" "$ROOT/LICENSES")
-for f in "$ROOT/mac/data" "$ROOT/LICENSE"; do [ ! -e "$f" ] || PARTS+=("$f"); done  # not in every checkout
+for f in "$ROOT/mac/data" "$ROOT/LICENSE" "$ROOT/WHATS_NEW.md" "$ROOT/mac/update.sh" "$ROOT/mac/commit.txt"; do [ ! -e "$f" ] || PARTS+=("$f"); done  # not in every checkout
 APP_SUM="$(files_sum "${PARTS[@]}") $COMMIT $DEST"
 if same "$OUT/app.txt" "$APP_SUM" && [ -x "$DEST/Ninja Gaiden II.app/Contents/MacOS/ng2" ]; then echo "Nothing changed."
 else
