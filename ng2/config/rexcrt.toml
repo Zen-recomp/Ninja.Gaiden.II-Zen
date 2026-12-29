@@ -1,0 +1,12 @@
+# C library functions replaced by the SDK's host implementations.
+#
+# The game's tasks are fibers: sub_822F2CA0 makes them, the scheduler sub_822F2B48 switches to each one
+# every frame and deletes the finished ones. A fiber switch cannot be translated (the call stack is the
+# host's), so the runtime does it. Addresses from IzunaRecomp (MIT); 0x8380E5D8 frees the fiber in r3 or,
+# for the running one, ends the thread: DeleteFiber.
+[shim]
+ConvertThreadToFiber = 0x8380E418
+ConvertFiberToThread = 0x8380E4A8
+CreateFiber          = 0x8380E4F8
+DeleteFiber          = 0x8380E5D8
+SwitchToFiber        = 0x8380E638

@@ -1,0 +1,96 @@
+# Before `bl VdSwap` in D3DDevice_Swap: frame counter, frame dumps (r4 = the shown texture's fetch constant).
+[[midasm_hook]]
+address = 0x83745574
+name = "Ng2OnSwap"
+registers = ["r4"]
+
+# Rendezvous of the two audio workers, after its spin loop reloads the word: a worker that was away from
+# the processor misses the moment the word was zero. Cause and fix found by IzunaRecomp (MIT).
+[[midasm_hook]]
+address = 0x8374F164
+name = "Ng2AudioBarrier"
+registers = ["r11", "r13"]
+
+# End of a chapter: the state machine waits for an achievement write that is never issued here.
+# Found by IzunaRecomp (MIT).
+[[midasm_hook]]
+address = 0x8242D7B4
+name = "Ng2ChapterAward"
+registers = ["r11", "r8"]
+
+# Around VdInitializeRingBuffer, which the game calls again at every mode change. The runtime resets only
+# its read position there, so it would run a whole ring of old commands. Problem described by IzunaRecomp.
+[[midasm_hook]]
+address = 0x8373AB04
+name = "Ng2RingParked"
+
+[[midasm_hook]]
+address = 0x8373AB08
+name = "Ng2RingEmpty"
+
+# D3DDevice_Swap's present interval, just loaded from the device.
+[[midasm_hook]]
+address = 0x83744E48
+name = "Ng2PresentInterval"
+registers = ["r10"]
+
+# The four job threads of the render thread (sub_822F27B8). The kick (sub_822F2688) wakes them with a count of
+# four on one semaphore, and each has a job of its own to do: one that comes back early must not take a second
+# count. On the console all four are waiting in line by then.
+[[midasm_hook]]
+address = 0x822F273C
+name = "Ng2JobsKicked"
+
+[[midasm_hook]]
+address = 0x822F283C
+name = "Ng2JobThreadWoken"
+registers = ["r31"]
+
+# Loops in which the main thread and the render thread wait for each other: rest instead of spinning.
+[[midasm_hook]]
+address = 0x822F3570
+name = "Ng2RestWhileSet"
+registers = ["r11"]
+
+[[midasm_hook]]
+address = 0x822F1850
+name = "Ng2RestWhileClear"
+registers = ["r10"]
+
+[[midasm_hook]]
+address = 0x822F186C
+name = "Ng2RestWhileClear"
+registers = ["r11"]
+
+# The 2D pass (sub_8366B0D8), before it draws an item and after the last one: hud.cpp.
+[[midasm_hook]]
+address = 0x8366B1A8
+name = "Ng2HudItem"
+registers = ["r28", "r29", "r30"]
+
+[[midasm_hook]]
+address = 0x8366B208
+name = "Ng2HudDone"
+
+# Before the projections of the main camera, of its view volume and of the effects are made.
+[[midasm_hook]]
+address = 0x822FB408
+name = "Ng2Projection"
+registers = ["f1", "f2"]
+
+[[midasm_hook]]
+address = 0x822FAA18
+name = "Ng2Projection"
+registers = ["f1", "f3"]
+
+[[midasm_hook]]
+address = 0x82820684
+name = "Ng2Projection"
+registers = ["f1", "f2"]
+
+# A pointer to an object of the effects, just loaded (sub_82834C60). Found by Gliniak's patch for Xenia; the check
+# of the pointer after IzunaRecomp (MIT).
+[[midasm_hook]]
+address = 0x82834C7C
+name = "Ng2EffectObject"
+registers = ["r30"]

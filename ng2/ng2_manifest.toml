@@ -1,0 +1,13 @@
+[project]
+name = "ng2"
+sdk_version = "0.12.0"
+game_root = "assets"
+hook_sources = ["src"]
+
+# World disc, media ID 69F555CB, no title update. Function facts in config/ come from IzunaRecomp (MIT).
+[entrypoint]
+file_path = "assets/default.xex"
+out_directory_path = "generated/default"
+includes = ["config/functions.toml", "config/rexcrt.toml", "config/hooks.toml"]
+setjmp_address = 0x83955C50
+longjmp_address = 0x83955930
